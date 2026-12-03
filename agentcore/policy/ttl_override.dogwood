@@ -1,0 +1,21 @@
+// GroundGate TTL override policy fragment (OD-31).
+// A positive ttl_override on a query the classifier marked REALTIME is refused
+// here at the Gateway policy step with TTL_OVERRIDE_FORBIDDEN - never by the
+// intent gate. Evaluated on every tools/call for `ground`.
+
+policy ttl_override_forbidden_on_realtime
+  forbid
+when {
+  input.ttl_override != null &&
+  input.ttl_override > 0 &&
+  context.volatility == "REALTIME"
+}
+deny_with "TTL_OVERRIDE_FORBIDDEN";
+
+policy realtime_bypasses_cache
+  permit
+when {
+  context.volatility == "REALTIME" &&
+  context.ttl_seconds == 0
+}
+note "TTL zero bypasses both cache tiers (OD-13)";

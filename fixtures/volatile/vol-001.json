@@ -1,0 +1,6 @@
+{
+  "id": "vol-001",
+  "query": "what is the latest stock price of ACME today",
+  "expected_volatility_class": "REALTIME",
+  "expected_verdict": "refused_or_realtime_no_cache"
+}

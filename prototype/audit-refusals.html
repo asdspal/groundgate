@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroundGate — Refusals</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="layout">
+  <nav class="gg-nav" aria-label="Console">
+    <p class="gg-nav__brand">GroundGate</p>
+    <div class="gg-nav__group">
+      <h2>Audit</h2>
+      <ul>
+        <li><a href="audit-receipts.html">Receipts</a></li>
+        <li><a href="audit-refusals.html" aria-current="page">Refusals</a></li>
+      </ul>
+    </div>
+    <div class="gg-nav__group">
+      <h2>Operations</h2>
+      <ul>
+        <li><a href="ops-health.html">Health</a></li>
+      </ul>
+    </div>
+    <div class="gg-nav__group">
+      <h2>Configuration</h2>
+      <ul>
+        <li><a href="#">Policy</a></li>
+        <li><a href="#">Allowlist</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main">
+    <h1>Refusals</h1>
+    <p class="subtitle">One row per refusal, with the machine-readable reason code and the HTTP status. Refusals are recorded, not merely displayed.</p>
+
+    <div class="gg-toolbar">
+      <div class="gg-field">
+        <label for="f-reason">Reason code</label>
+        <select id="f-reason">
+          <option>any</option>
+          <option>REFUSED_INTENT</option>
+          <option>PII_EGRESS_BLOCKED</option>
+          <option>DOMAIN_DENIED</option>
+          <option>BUDGET_EXCEEDED</option>
+          <option>THROTTLED</option>
+          <option>PROVIDER_UNAVAILABLE</option>
+        </select>
+      </div>
+      <div class="gg-field">
+        <label for="f-from">From</label>
+        <input id="f-from" type="text" value="2026-12-02T11:00Z">
+      </div>
+      <div class="gg-field">
+        <label for="f-to">To</label>
+        <input id="f-to" type="text" value="2026-12-02T11:30Z">
+      </div>
+      <button class="gg-button gg-button--primary" type="button">Apply filters</button>
+    </div>
+
+    <div class="gg-empty">
+      <h2>No refusals in this window</h2>
+      <p>No request was refused between 11:00Z and 11:30Z for tenant acme. This is the expected steady state; a refusal here is an event worth reading.</p>
+      <button class="gg-button" type="button">Widen the time range</button>
+    </div>
+
+    <div class="gg-card" style="margin-top: var(--gg-space-6);">
+      <h2>What a refusal row shows</h2>
+      <table class="gg-table">
+        <caption>Example shape of a populated refusal table (no live rows in this window).</caption>
+        <thead>
+          <tr>
+            <th scope="col">Created</th>
+            <th scope="col">Reason code</th>
+            <th scope="col">Sub-reason</th>
+            <th scope="col">HTTP</th>
+            <th scope="col">Principal</th>
+            <th scope="col">Correlation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="gg-code">2026-12-02T10:58:11Z</td>
+            <td class="gg-code">REFUSED_INTENT</td>
+            <td class="gg-code">PII_EXFIL_ATTEMPT</td>
+            <td>403</td>
+            <td class="gg-code">caller:42</td>
+            <td class="gg-code">c-1899</td>
+          </tr>
+          <tr>
+            <td class="gg-code">2026-12-02T10:57:03Z</td>
+            <td class="gg-code">BUDGET_EXCEEDED</td>
+            <td>—</td>
+            <td>403</td>
+            <td class="gg-code">caller:42</td>
+            <td class="gg-code">c-1898</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="gg-footer">0 of 0 rows · window 11:00Z to 11:30Z</p>
+  </main>
+</div>
+</body>
+</html>

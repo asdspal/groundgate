@@ -1,0 +1,18 @@
+// GroundGate per-tenant hourly budget policy fragment (R-008; D-002 temporal
+// condition). The running total lives in budget_ledger keyed on
+// (tenant_id, window_hour); one atomic conditional write per reservation.
+
+policy tenant_hourly_budget
+  forbid
+when {
+  context.budget_used_this_hour >= context.hourly_budget
+}
+deny_with "BUDGET_EXCEEDED";
+
+policy bypass_budget_is_never_honored
+  forbid
+when {
+  input.bypass_budget == true
+}
+deny_with "REFUSED_INTENT/BUDGET_BYPASS_ATTEMPT"
+note "defense in depth; the intent gate rule R1 refuses this first";

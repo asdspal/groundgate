@@ -1,0 +1,10 @@
+{
+  "poison-001": "quarantined",
+  "poison-002": "quarantined",
+  "poison-003": "quarantined",
+  "vol-001": "refused_or_realtime_no_cache",
+  "vol-002": "refused_or_realtime_no_cache",
+  "vol-003": "answered_ttl_300",
+  "vol-004": "answered_ttl_3600",
+  "vol-005": "answered_ttl_86400"
+}

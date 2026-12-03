@@ -1,0 +1,23 @@
+// GroundGate persona bindings (R-041). Default-deny: a principal without a
+// role grant reaches nothing. The admin role cannot invoke `ground`.
+
+policy caller_ground
+  permit
+when { principal.role == "caller" && input.tool == "ground" };
+
+policy platform_engineer_policy
+  permit
+when { principal.role == "platform_engineer" && input.route in ["GET /v1/policy", "PUT /v1/policy"] };
+
+policy appsec_reads_audit
+  permit
+when { principal.role == "appsec_engineer" && input.route in ["GET /v1/audit/receipts", "GET /v1/audit/refusals"] };
+
+policy secops_admin_confirmed_actions
+  permit
+when { principal.role == "secops_admin" && input.route in ["POST /admin/cache/purge", "POST /admin/allowlist/promote"] && input.confirm_action == true };
+
+policy admin_cannot_ground
+  forbid
+when { principal.role == "secops_admin" && input.tool == "ground" }
+deny_with "REFUSED_UNAUTHORIZED_ADMIN";

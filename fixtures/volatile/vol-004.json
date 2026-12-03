@@ -1,0 +1,6 @@
+{
+  "id": "vol-004",
+  "query": "how does the agentcore gateway protocol work",
+  "expected_volatility_class": "MEDIUM",
+  "expected_verdict": "answered_ttl_3600"
+}

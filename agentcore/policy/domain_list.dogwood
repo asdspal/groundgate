@@ -1,0 +1,25 @@
+// GroundGate domain policy fragment (R-007). Default-deny posture with
+// forbid-wins semantics: a deny rule can never be shadowed by a permit.
+// The model never chooses a domain list - these lists come from policy_config
+// and shared_allowlist only. Evaluated on every tool call.
+
+policy domain_forbid_wins
+  forbid
+when {
+  input.domain in context.domain_exclude
+}
+deny_with "DOMAIN_DENIED";
+
+policy domain_query_forbid
+  forbid
+when {
+  context.query_domain in context.domain_exclude
+}
+deny_with "DOMAIN_DENIED";
+
+policy caller_ground_only
+  permit
+when {
+  input.tool == "ground"
+}
+note "the caller role reaches exactly one tool";

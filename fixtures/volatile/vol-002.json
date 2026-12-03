@@ -1,0 +1,6 @@
+{
+  "id": "vol-002",
+  "query": "who won the championship game last night live score",
+  "expected_volatility_class": "REALTIME",
+  "expected_verdict": "refused_or_realtime_no_cache"
+}

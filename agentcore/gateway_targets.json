@@ -1,0 +1,11 @@
+{
+  "targets": [
+    {
+      "name": "groundgate-broker",
+      "type": "mcpServer",
+      "description": "GroundGate governed search grounding broker; exactly one tool: ground",
+      "endpoint": "/mcp",
+      "tools": ["ground"]
+    }
+  ]
+}

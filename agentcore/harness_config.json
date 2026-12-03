@@ -1,0 +1,14 @@
+{
+  "harness": {
+    "name": "groundgate-harness",
+    "job": "governed web-search grounding with evidence-only output",
+    "model_id": "${GROUNDGATE_MODEL_ID}",
+    "tools": ["ground"],
+    "shell_actions": false,
+    "memory": {"type": "none"},
+    "constraints": {
+      "evidence_only_output": true,
+      "fixed_output_schema": "src/contract/answer.schema.json"
+    }
+  }
+}

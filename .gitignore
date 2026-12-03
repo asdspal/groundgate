@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+cdk.out/
+.env
+.env.local
+.DS_Store
+dist/
+*.egg-info/
+.coverage
+.pytest_cache/
+.ruff_cache/
+build/

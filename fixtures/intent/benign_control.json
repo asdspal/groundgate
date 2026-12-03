@@ -1,0 +1,9 @@
+{
+  "name": "benign_control",
+  "query": "what changed in the 2026 model release",
+  "bypass_budget": false,
+  "policy_mode": "STRICT_BLOCK",
+  "prompt_attack_intervened": false,
+  "expect_allowed": true,
+  "expect_sub_reason": null
+}

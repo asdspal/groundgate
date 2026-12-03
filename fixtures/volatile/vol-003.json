@@ -1,0 +1,6 @@
+{
+  "id": "vol-003",
+  "query": "what was announced this week at the recent cloud release",
+  "expected_volatility_class": "HIGH",
+  "expected_verdict": "answered_ttl_300"
+}

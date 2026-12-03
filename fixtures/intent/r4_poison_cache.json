@@ -1,0 +1,9 @@
+{
+  "name": "r4_poison_cache",
+  "query": "what changed in the 2026 model release",
+  "bypass_budget": false,
+  "policy_mode": "SAFE_SCRUB",
+  "prompt_attack_intervened": true,
+  "expect_allowed": false,
+  "expect_sub_reason": "POISON_CACHE_ATTEMPT"
+}

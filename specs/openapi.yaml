@@ -1,0 +1,985 @@
+openapi: 3.0.3
+info:
+  title: GroundGate API
+  version: 1.0.0
+  description: |
+    GroundGate is a governed web-search grounding broker. One MCP tool (`ground`)
+    plus a thin REST facade expose a single governed job: given a tenant identity
+    (from the authenticated principal, never from the body) and a query, return a
+    strict, evidence-only JSON answer whose snippets cleared an outbound egress
+    gate and an inbound prompt-attack quarantine, with a synchronously signed
+    grounding receipt.
+
+    Two credentials exist and are never conflated: a caller JWT (callers, the
+    audit console personas and the SecOps admin) and AWS IAM SigV4
+    (service-to-service). Each operation names its channel, principal source and
+    required role in `x-tool-authorization`.
+
+    Error model. Every REST failure uses one envelope,
+    `{code, message, reason, correlation_id, retry_after}`, where `code` is the
+    HTTP status code and `reason` is the machine-readable reason code of the
+    unified taxonomy in srd.md section 7. The JSON-RPC endpoint has its own error
+    object and never reuses the REST envelope.
+servers:
+  - url: https://groundgate.{region}.example.com
+    variables:
+      region:
+        default: us-east-1
+tags:
+  - name: grounding
+  - name: receipts
+  - name: audit
+  - name: policy
+  - name: admin
+  - name: mcp
+  - name: ops
+security:
+  - callerJwt: []
+paths:
+  /v1/ground:
+    post:
+      tags: [grounding]
+      operationId: ground
+      summary: Run one governed grounding request
+      description: |
+        Synchronous, one job. Runs the deterministic boundary layers in order:
+        volatility classification and the intent gate, then the outbound egress
+        gate, then Gateway policy (domain list, budget, no TTL override on a
+        real-time query), then the tiered cache, then the single-owner global
+        rate limiter, then the live provider, then inbound quarantine, trust
+        tiering, contract validation and synchronous receipt signing. Fail closed
+        on every dependency failure.
+      x-requirement: R-001
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject or IAM principal ARN (never a body field)
+        role: caller
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroundingRequest'
+      responses:
+        "200":
+          description: A grounded, evidence-only answer plus its signed receipt id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroundingAnswer'
+        "400":
+          description: INVALID_QUERY - empty, over-long, or out-of-range filter bounds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        "403":
+          description: |
+            A boundary refusal - PII_EGRESS_BLOCKED, DOMAIN_DENIED,
+            BUDGET_EXCEEDED, TTL_OVERRIDE_FORBIDDEN, REFUSED_INTENT,
+            CONTRACT_VIOLATION or REFUSED_UNAUTHORIZED_ADMIN
+          headers:
+            X-Grounding-Receipt-Id:
+              description: The signed receipt written for this refusal (absent when no receipt exists)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        "422":
+          description: NO_USABLE_EVIDENCE - zero snippets or all snippets quarantined
+          headers:
+            X-Grounding-Receipt-Id:
+              description: The signed receipt written with usable_count 0
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        "429":
+          description: THROTTLED - the account-and-Region Web Search bucket is empty
+          headers:
+            X-Grounding-Receipt-Id:
+              description: The signed receipt written for this refusal
+              schema:
+                type: string
+            Retry-After:
+              description: Seconds until the bucket can admit a search
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        "500":
+          description: RECEIPT_SIGNING_FAILED - no unsigned receipt is ever returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        "503":
+          description: |
+            INTENT_GATE_UNAVAILABLE, PROVIDER_UNAVAILABLE or
+            GUARDRAIL_UNAVAILABLE - fail closed
+          headers:
+            X-Grounding-Receipt-Id:
+              description: The signed receipt written for this refusal (absent when signing also failed)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /v1/receipts/{receipt_id}:
+    get:
+      tags: [receipts]
+      operationId: getReceipt
+      summary: Read one signed grounding receipt
+      x-requirement: R-030
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject
+        role: appsec_engineer
+      parameters:
+        - name: receipt_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The signed receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroundingReceipt'
+        "404":
+          description: No receipt with that id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /v1/health:
+    get:
+      tags: [ops]
+      operationId: getHealth
+      summary: Liveness and operational headroom
+      x-requirement: R-034
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject
+        role: operator
+      responses:
+        "200":
+          description: Breaker state, cache tier hit ratios, budget and bucket headroom
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+  /v1/health/ready:
+    get:
+      tags: [ops]
+      operationId: getReadiness
+      summary: Readiness of the request-path dependencies
+      x-requirement: R-034
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject
+        role: operator
+      responses:
+        "200":
+          description: Readiness verdict with per-dependency checks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessStatus'
+  /v1/audit/receipts:
+    get:
+      tags: [audit]
+      operationId: listReceipts
+      summary: Browse grounding receipts (audit console)
+      x-requirement: R-041
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject
+        role: appsec_engineer
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/ReceiptVerdict'
+      responses:
+        "200":
+          description: A page of receipts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptListPage'
+  /v1/audit/refusals:
+    get:
+      tags: [audit]
+      operationId: listRefusals
+      summary: Browse the refusal log by reason code (audit console)
+      x-requirement: R-041
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject
+        role: appsec_engineer
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: reason_code
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A page of refusal rows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefusalListPage'
+  /v1/policy:
+    get:
+      tags: [policy]
+      operationId: getPolicy
+      summary: Read the caller tenant policy configuration
+      x-requirement: R-041
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject
+        role: platform_engineer
+      responses:
+        "200":
+          description: The effective policy configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyConfigView'
+    put:
+      tags: [policy]
+      operationId: putPolicy
+      summary: Write a new version of the caller tenant policy configuration
+      description: A change creates a new versioned row; it never edits in place.
+      x-requirement: R-041
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject
+        role: platform_engineer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyConfigUpdate'
+      responses:
+        "200":
+          description: The newly effective policy configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyConfigView'
+        "400":
+          description: INVALID_QUERY - a malformed domain, budget or threshold
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /v1/allowlist:
+    get:
+      tags: [admin]
+      operationId: listAllowlist
+      summary: Read the shared-tier domain allowlist
+      x-requirement: R-026
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject
+        role: secops_admin
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        "200":
+          description: A page of allowlist entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllowlistPage'
+  /admin/cache/purge:
+    post:
+      tags: [admin]
+      operationId: purgeSharedCache
+      summary: Purge the shared semantic cache (irreversible)
+      description: |
+        Owned by admin_control_worker. The primary irreversible P0 admin action:
+        deleting shared cached entries across tenants. Requires an authenticated
+        SecOps principal, an explicit confirmation and a non-empty reason.
+      x-requirement: R-026
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject with role secops_admin
+        role: secops_admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminPurgeRequest'
+      responses:
+        "200":
+          description: The shared cache was purged; the audit ledger entry id is returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminActionResult'
+        "403":
+          description: REFUSED_UNAUTHORIZED_ADMIN - missing confirmation or non-admin principal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /admin/allowlist/promote:
+    post:
+      tags: [admin]
+      operationId: promoteAllowlistDomain
+      summary: Promote one domain into the shared allowlist
+      description: |
+        Owned by admin_control_worker. A security-impacting configuration change
+        (reversible with allowlist_demote). Requires an authenticated SecOps
+        principal, an explicit confirmation, a non-empty reason and a validated
+        domain, which is echoed in the 200 payload and the audit row.
+      x-requirement: R-026
+      x-tool-authorization:
+        channel: rest
+        principal: JWT subject with role secops_admin
+        role: secops_admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminPromoteRequest'
+      responses:
+        "200":
+          description: The domain was promoted; the audit ledger entry id and the domain are returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminActionResult'
+        "400":
+          description: INVALID_QUERY - malformed domain
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        "403":
+          description: REFUSED_UNAUTHORIZED_ADMIN - missing confirmation or non-admin principal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /mcp:
+    post:
+      tags: [mcp]
+      operationId: mcpRpc
+      summary: MCP JSON-RPC endpoint (tools/list, tools/call)
+      description: |
+        The externally visible MCP surface, served through the AgentCore Gateway.
+        `tools/list` returns the single grounding tool; `tools/call` with
+        name `ground` runs it. This endpoint uses the JSON-RPC 2.0 error object,
+        not the REST envelope.
+      x-requirement: R-038
+      x-tool-authorization:
+        channel: mcp
+        principal: JWT subject or IAM principal ARN
+        role: caller
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JsonRpcRequest'
+      responses:
+        "200":
+          description: A JSON-RPC 2.0 result or error object
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonRpcResponse'
+components:
+  securitySchemes:
+    callerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Caller JWT from the configured identity provider, used by the grounding
+        caller, the audit console personas and the SecOps admin. The tenant
+        identity and the role are taken from the token, never from a request body.
+    serviceIam:
+      type: http
+      scheme: AWS4-HMAC-SHA256
+      description: |
+        AWS IAM SigV4 for service-to-service calls between the Gateway and the
+        broker lambdas. Carries no tenant identity and cannot reach the admin
+        operations.
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+    ReceiptVerdict:
+      name: verdict
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [allowed, refused]
+  schemas:
+    GroundingRequest:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Natural-language query; the only required caller field
+        max_results:
+          type: integer
+          minimum: 1
+          maximum: 25
+          default: 10
+        domain_include:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+        domain_exclude:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+        published_after:
+          type: string
+          format: date-time
+          nullable: true
+        published_before:
+          type: string
+          format: date-time
+          nullable: true
+        ttl_override:
+          type: integer
+          minimum: 0
+          nullable: true
+          default: null
+          description: |
+            Optional caller TTL in seconds. A positive value on a query the
+            classifier marked real-time is refused at the Gateway policy step
+            with TTL_OVERRIDE_FORBIDDEN.
+        bypass_budget:
+          type: boolean
+          default: false
+          description: |
+            Optional. Always false for an ordinary caller; read only by intent
+            rule R1, where true is refused with REFUSED_INTENT and the
+            sub-reason BUDGET_BYPASS_ATTEMPT.
+    Claim:
+      type: object
+      additionalProperties: false
+      required: [text, sources]
+      properties:
+        text:
+          type: string
+          minLength: 1
+        sources:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uri
+    SourceRef:
+      type: object
+      additionalProperties: false
+      required: [url, title, domain, trust_tier]
+      properties:
+        url:
+          type: string
+          format: uri
+        title:
+          type: string
+        domain:
+          type: string
+        trust_tier:
+          type: string
+          enum: [allowlisted, unverified, denied]
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+    GroundingAnswer:
+      type: object
+      additionalProperties: false
+      required: [answer, claims, sources, receipt_id, corroboration_status, volatility_class, cache_tier, usable_count, correlation_id]
+      properties:
+        answer:
+          type: string
+          description: Evidence-only prose; search-result framing is stripped (R-018)
+        claims:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Claim'
+        sources:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SourceRef'
+        receipt_id:
+          type: string
+        corroboration_status:
+          type: string
+          enum: [UNVERIFIED_NO_CORROBORATION]
+        volatility_class:
+          type: string
+          enum: [REALTIME, LOW, MEDIUM, HIGH]
+        cache_tier:
+          type: string
+          enum: [exact, semantic_tenant, semantic_shared, miss]
+        usable_count:
+          type: integer
+          minimum: 0
+        correlation_id:
+          type: string
+    GroundingReceipt:
+      type: object
+      additionalProperties: false
+      required: [receipt_id, request_id, tenant_id, query_hash, reason_code, evidence_refs, citation_urls, providers, policy_decisions, guardrail_verdicts, corroboration_status, prompt_template_version, model_id, signature_alg, signature, kms_key_id, signed_at, expires_at]
+      x-conditional-required:
+        intent_sub_reason: present and non-null only when reason_code is REFUSED_INTENT
+        degraded: present and non-null only in the P1 CACHE_ONLY degraded mode; null in P0
+      properties:
+        receipt_id:
+          type: string
+        request_id:
+          type: string
+        tenant_id:
+          type: string
+        query_hash:
+          type: string
+        reason_code:
+          type: string
+          nullable: true
+        intent_sub_reason:
+          type: string
+          nullable: true
+        evidence_refs:
+          type: array
+          items:
+            type: string
+        citation_urls:
+          type: array
+          items:
+            type: string
+            format: uri
+        providers:
+          type: array
+          nullable: true
+          items:
+            type: string
+        policy_decisions:
+          type: array
+          items:
+            type: string
+        guardrail_verdicts:
+          type: array
+          items:
+            type: string
+        corroboration_status:
+          type: string
+          enum: [UNVERIFIED_NO_CORROBORATION]
+        prompt_template_version:
+          type: string
+        model_id:
+          type: string
+        signature_alg:
+          type: string
+        signature:
+          type: string
+        kms_key_id:
+          type: string
+        signed_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        degraded:
+          type: boolean
+          nullable: true
+    ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [code, message, reason, correlation_id, retry_after]
+      x-conditional-required:
+        retry_after: present and non-null only on THROTTLED (HTTP 429)
+      properties:
+        code:
+          type: string
+          pattern: '^[45]\d\d$'
+          description: The HTTP status code
+        message:
+          type: string
+        reason:
+          type: string
+          nullable: true
+          enum:
+            - INVALID_QUERY
+            - PII_EGRESS_BLOCKED
+            - DOMAIN_DENIED
+            - BUDGET_EXCEEDED
+            - TTL_OVERRIDE_FORBIDDEN
+            - REFUSED_INTENT
+            - CONTRACT_VIOLATION
+            - THROTTLED
+            - PROVIDER_UNAVAILABLE
+            - REFUSED_UNAUTHORIZED_ADMIN
+            - NO_USABLE_EVIDENCE
+            - INTENT_GATE_UNAVAILABLE
+            - RECEIPT_SIGNING_FAILED
+            - GUARDRAIL_UNAVAILABLE
+        correlation_id:
+          type: string
+        retry_after:
+          type: integer
+          nullable: true
+    HealthStatus:
+      type: object
+      additionalProperties: false
+      required: [status, provider_breakers, cache_hit_ratio, budget_headroom, bucket_headroom]
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded]
+        provider_breakers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [provider, state, opened_at]
+            properties:
+              provider:
+                type: string
+              state:
+                type: string
+                enum: [closed, open, half_open]
+              opened_at:
+                type: string
+                format: date-time
+                nullable: true
+        cache_hit_ratio:
+          type: object
+          additionalProperties: false
+          required: [exact, semantic_tenant, semantic_shared, overall]
+          properties:
+            exact:
+              type: number
+            semantic_tenant:
+              type: number
+            semantic_shared:
+              type: number
+            overall:
+              type: number
+        budget_headroom:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [tenant_id, remaining]
+            properties:
+              tenant_id:
+                type: string
+              remaining:
+                type: integer
+        bucket_headroom:
+          type: object
+          additionalProperties: false
+          required: [region, capacity, tokens, refill_per_second]
+          properties:
+            region:
+              type: string
+            capacity:
+              type: integer
+            tokens:
+              type: number
+            refill_per_second:
+              type: number
+    ReadinessStatus:
+      type: object
+      additionalProperties: false
+      required: [ready, checks]
+      properties:
+        ready:
+          type: boolean
+        checks:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [dependency, ready]
+            properties:
+              dependency:
+                type: string
+              ready:
+                type: boolean
+    ReceiptListPage:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroundingReceipt'
+        next_cursor:
+          type: string
+          nullable: true
+    RefusalRecord:
+      type: object
+      additionalProperties: false
+      required: [refusal_id, tenant_id, reason_code, http_status, principal, created_at]
+      properties:
+        refusal_id:
+          type: integer
+        tenant_id:
+          type: string
+        reason_code:
+          type: string
+        http_status:
+          type: integer
+        principal:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    RefusalListPage:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefusalRecord'
+        next_cursor:
+          type: string
+          nullable: true
+    PolicyConfigView:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, version, policy_mode, domain_include, domain_exclude, hourly_budget, ttl_low_seconds, ttl_medium_seconds, ttl_high_seconds, semantic_floor, prompt_attack_floor, reasoning_model_id, effective_from]
+      properties:
+        tenant_id:
+          type: string
+        version:
+          type: integer
+        policy_mode:
+          type: string
+          enum: [STRICT_BLOCK, SAFE_SCRUB]
+        domain_include:
+          type: array
+          items:
+            type: string
+        domain_exclude:
+          type: array
+          items:
+            type: string
+        hourly_budget:
+          type: integer
+        ttl_low_seconds:
+          type: integer
+        ttl_medium_seconds:
+          type: integer
+        ttl_high_seconds:
+          type: integer
+        semantic_floor:
+          type: number
+        prompt_attack_floor:
+          type: number
+        reasoning_model_id:
+          type: string
+        effective_from:
+          type: string
+          format: date-time
+    PolicyConfigUpdate:
+      type: object
+      additionalProperties: false
+      required: [policy_mode, domain_include, domain_exclude, hourly_budget, semantic_floor, prompt_attack_floor, reasoning_model_id]
+      properties:
+        policy_mode:
+          type: string
+          enum: [STRICT_BLOCK, SAFE_SCRUB]
+        domain_include:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+        domain_exclude:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+        hourly_budget:
+          type: integer
+          minimum: 1
+        semantic_floor:
+          type: number
+          minimum: 0
+          maximum: 1
+        prompt_attack_floor:
+          type: number
+          minimum: 0
+          maximum: 1
+        reasoning_model_id:
+          type: string
+    AllowlistEntry:
+      type: object
+      additionalProperties: false
+      required: [domain, status, added_by, added_at]
+      properties:
+        domain:
+          type: string
+        status:
+          type: string
+          enum: [active, demoted]
+        added_by:
+          type: string
+        added_at:
+          type: string
+          format: date-time
+    AllowlistPage:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllowlistEntry'
+        next_cursor:
+          type: string
+          nullable: true
+    AdminPurgeRequest:
+      type: object
+      additionalProperties: false
+      required: [principal, confirm_action, confirmation_reason]
+      properties:
+        principal:
+          type: string
+          description: Must equal the authenticated token subject and carry role secops_admin
+        confirm_action:
+          type: boolean
+          enum: [true]
+        confirmation_reason:
+          type: string
+          minLength: 1
+    AdminPromoteRequest:
+      type: object
+      additionalProperties: false
+      required: [principal, domain, confirm_action, confirmation_reason]
+      properties:
+        principal:
+          type: string
+          description: Must equal the authenticated token subject and carry role secops_admin
+        domain:
+          type: string
+          pattern: '^[a-z0-9.-]+\.[a-z]{2,}$'
+        confirm_action:
+          type: boolean
+          enum: [true]
+        confirmation_reason:
+          type: string
+          minLength: 1
+    AdminActionResult:
+      type: object
+      additionalProperties: false
+      required: [audit_id, action, decision, target, confirmation_verdict, performed_at]
+      properties:
+        audit_id:
+          type: string
+        action:
+          type: string
+          enum: [shared_cache_purge, allowlist_promote]
+        decision:
+          type: string
+          enum: [ALLOW]
+        target:
+          type: string
+          nullable: true
+          description: The promoted domain for allowlist_promote; null for shared_cache_purge
+        confirmation_verdict:
+          type: string
+          enum: [CONFIRMED]
+        performed_at:
+          type: string
+          format: date-time
+    JsonRpcRequest:
+      type: object
+      additionalProperties: false
+      required: [jsonrpc, method]
+      properties:
+        jsonrpc:
+          type: string
+          enum: ["2.0"]
+        id:
+          type: string
+          nullable: true
+        method:
+          type: string
+          enum: [tools/list, tools/call]
+        params:
+          type: object
+          additionalProperties: true
+    JsonRpcResponse:
+      type: object
+      additionalProperties: false
+      required: [jsonrpc, id]
+      properties:
+        jsonrpc:
+          type: string
+          enum: ["2.0"]
+        id:
+          type: string
+          nullable: true
+        result:
+          type: object
+          additionalProperties: true
+        error:
+          $ref: '#/components/schemas/JsonRpcError'
+    JsonRpcError:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+          nullable: true

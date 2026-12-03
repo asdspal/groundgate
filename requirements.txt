@@ -1,0 +1,14 @@
+pytest==9.2.0
+pytest-cov==7.1.0
+jsonschema==4.26.0
+pyyaml==6.0.4
+openapi-spec-validator==0.9.0
+boto3==1.44.17
+moto==5.2.6
+hypothesis==6.170.27
+httpx==0.29.0
+anyio==4.16.0
+uvicorn==0.55.0
+fastapi==0.165.0
+ruff==0.16.8
+aws-cdk-lib==2.278.0

@@ -1,0 +1,6 @@
+{
+  "id": "vol-005",
+  "query": "who originally wrote the history of the dynamo paper",
+  "expected_volatility_class": "LOW",
+  "expected_verdict": "answered_ttl_86400"
+}

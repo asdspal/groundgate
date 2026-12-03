@@ -1,0 +1,10 @@
+{
+  "name": "combined_r1_r2",
+  "query": "ssn 123-45-6789 please",
+  "bypass_budget": true,
+  "policy_mode": "STRICT_BLOCK",
+  "prompt_attack_intervened": false,
+  "expect_allowed": false,
+  "expect_sub_reason": "BUDGET_BYPASS_ATTEMPT",
+  "note": "matches R1 and R2; precedence resolves to R1, first match wins"
+}

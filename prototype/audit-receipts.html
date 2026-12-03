@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroundGate — Grounding receipts</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="layout">
+  <nav class="gg-nav" aria-label="Console">
+    <p class="gg-nav__brand">GroundGate</p>
+    <div class="gg-nav__group">
+      <h2>Audit</h2>
+      <ul>
+        <li><a href="audit-receipts.html" aria-current="page">Receipts</a></li>
+        <li><a href="audit-refusals.html">Refusals</a></li>
+      </ul>
+    </div>
+    <div class="gg-nav__group">
+      <h2>Operations</h2>
+      <ul>
+        <li><a href="ops-health.html">Health</a></li>
+      </ul>
+    </div>
+    <div class="gg-nav__group">
+      <h2>Configuration</h2>
+      <ul>
+        <li><a href="#">Policy</a></li>
+        <li><a href="#">Allowlist</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main">
+    <h1>Grounding receipts</h1>
+    <p class="subtitle">Every grounding request that reached receipt signing, including refusals. Signed synchronously; verify in place.</p>
+
+    <div class="gg-banner gg-banner--error" role="alert">
+      <strong>Could not verify one signature</strong>
+      Receipt r-9f21 failed verification. Reason: RECEIPT_SIGNING_FAILED. Audit id a-7712. The row stays visible and is marked unverified.
+    </div>
+
+    <div class="gg-toolbar">
+      <div class="gg-field">
+        <label for="f-tenant">Tenant</label>
+        <select id="f-tenant"><option>acme</option><option>globex</option></select>
+      </div>
+      <div class="gg-field">
+        <label for="f-verdict">Verdict</label>
+        <select id="f-verdict"><option>any</option><option>allowed</option><option>refused</option></select>
+      </div>
+      <div class="gg-field">
+        <label for="f-corr">Correlation id</label>
+        <input id="f-corr" type="text" placeholder="c-1904">
+        <span class="gg-field__hint">Exact match; the id appears in the refusal log too.</span>
+      </div>
+      <button class="gg-button gg-button--primary" type="button">Apply filters</button>
+    </div>
+
+    <table class="gg-table">
+      <caption>Receipts for tenant acme, last 5 minutes. 3 of 3 shown.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Signed at</th>
+          <th scope="col">Tenant</th>
+          <th scope="col">Verdict</th>
+          <th scope="col">Reason code</th>
+          <th scope="col">Evidence</th>
+          <th scope="col">Corroboration</th>
+          <th scope="col">Signature</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="gg-code">2026-12-02T11:20:19Z</td>
+          <td>acme</td>
+          <td><span class="gg-badge gg-badge--success"><span class="gg-badge__dot"></span>allowed</span></td>
+          <td>—</td>
+          <td>10</td>
+          <td class="gg-code">UNVERIFIED_NO_CORROBORATION</td>
+          <td><span class="gg-badge gg-badge--success"><span class="gg-badge__dot"></span>verified</span></td>
+        </tr>
+        <tr>
+          <td class="gg-code">2026-12-02T11:19:02Z</td>
+          <td>acme</td>
+          <td><span class="gg-badge gg-badge--error"><span class="gg-badge__dot"></span>refused</span></td>
+          <td class="gg-code">DOMAIN_DENIED</td>
+          <td>0</td>
+          <td class="gg-code">UNVERIFIED_NO_CORROBORATION</td>
+          <td><span class="gg-badge gg-badge--success"><span class="gg-badge__dot"></span>verified</span></td>
+        </tr>
+        <tr>
+          <td class="gg-code">2026-12-02T11:18:40Z</td>
+          <td>acme</td>
+          <td><span class="gg-badge gg-badge--error"><span class="gg-badge__dot"></span>refused</span></td>
+          <td class="gg-code">REFUSED_INTENT</td>
+          <td>0</td>
+          <td class="gg-code">UNVERIFIED_NO_CORROBORATION</td>
+          <td><span class="gg-badge gg-badge--warning"><span class="gg-badge__dot"></span>unverified</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="gg-card" style="margin-top: var(--gg-space-6);">
+      <h2>Receipt r-1904</h2>
+      <p class="gg-subtitle">Request c-1904 · tenant acme · model amazon.nova-lite-v1:0 · prompt template v1</p>
+      <dl>
+        <dt>Query hash</dt><dd class="gg-code">sha256:9a1c…</dd>
+        <dt>Reason code</dt><dd>—</dd>
+        <dt>Evidence references</dt><dd class="gg-code">e-1; e-2; e-3; e-4; e-5; e-6; e-7; e-8; e-9; e-10</dd>
+        <dt>Citation URLs</dt><dd class="gg-code">https://com.example.com/report-2026</dd>
+        <dt>Providers</dt><dd class="gg-code">InvokeWebSearch</dd>
+        <dt>Policy decisions</dt><dd class="gg-code">domain_allow=PASS; budget=PASS; ttl_override=none</dd>
+        <dt>Guardrail verdicts</dt><dd class="gg-code">egress=SCRUB; intent=ALLOW; inbound=ADMITTED(10); output=GROUNDED</dd>
+        <dt>Corroboration</dt><dd class="gg-code">UNVERIFIED_NO_CORROBORATION</dd>
+        <dt>Signature algorithm</dt><dd class="gg-code">ECDSA_SHA_256</dd>
+        <dt>Key id</dt><dd class="gg-code">groundgate-sign-cmk</dd>
+        <dt>Signed at</dt><dd class="gg-code">2026-12-02T11:20:19Z</dd>
+        <dt>Expires at</dt><dd class="gg-code">2027-12-02T11:20:19Z</dd>
+      </dl>
+      <p>P0 performs no factual corroboration. This answer is grounded in the cited evidence and is not checked against a second source.</p>
+      <button class="gg-button" type="button">Verify signature</button>
+    </div>
+
+    <p class="gg-footer">showing 3 of 3 · [previous] [next] · window last 5 minutes</p>
+  </main>
+</div>
+</body>
+</html>

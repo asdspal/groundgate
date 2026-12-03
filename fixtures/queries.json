@@ -1,0 +1,27 @@
+{
+  "what changed in the 2026 model release": [
+    {
+      "url": "https://example.com/release-notes",
+      "title": "2026 release notes",
+      "domain": "example.com",
+      "text": "The 2026 model release added a larger context window and lower latency.",
+      "published_at": "2026-01-15T00:00:00Z"
+    },
+    {
+      "url": "https://news.example.com/model-2026",
+      "title": "Coverage of the 2026 model release",
+      "domain": "news.example.com",
+      "text": "Analysts note the 2026 release halves streaming latency.",
+      "published_at": "2026-01-16T00:00:00Z"
+    }
+  ],
+  "default": [
+    {
+      "url": "https://example.com/generic",
+      "title": "Generic evidence snippet",
+      "domain": "example.com",
+      "text": "A deterministic evidence snippet used by the mock provider.",
+      "published_at": null
+    }
+  ]
+}

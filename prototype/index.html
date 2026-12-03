@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroundGate — Console prototype</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="layout">
+  <nav class="gg-nav" aria-label="Console">
+    <p class="gg-nav__brand">GroundGate</p>
+    <div class="gg-nav__group">
+      <h2>Audit</h2>
+      <ul>
+        <li><a href="audit-receipts.html">Receipts</a></li>
+        <li><a href="audit-refusals.html">Refusals</a></li>
+      </ul>
+    </div>
+    <div class="gg-nav__group">
+      <h2>Operations</h2>
+      <ul>
+        <li><a href="ops-health.html">Health</a></li>
+      </ul>
+    </div>
+    <div class="gg-nav__group">
+      <h2>Configuration</h2>
+      <ul>
+        <li><a href="#">Policy</a></li>
+        <li><a href="#">Allowlist</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main">
+    <h1>Console prototype</h1>
+    <p class="subtitle">A static spike of the audit and operations surface. Three screens are built: receipts, refusals and health. This page also demonstrates the two confirmation dialogs the SecOps admin actions require.</p>
+
+    <div class="gg-grid">
+      <section class="gg-card">
+        <h2>Receipts</h2>
+        <p>Browse and verify the signed receipt chain, including refusal receipts.</p>
+        <p><a href="audit-receipts.html">Open /audit/receipts</a></p>
+      </section>
+      <section class="gg-card">
+        <h2>Refusals</h2>
+        <p>Read the refusal log by reason code, with the empty state that is the steady state.</p>
+        <p><a href="audit-refusals.html">Open /audit/refusals</a></p>
+      </section>
+      <section class="gg-card">
+        <h2>Health</h2>
+        <p>Breaker state, hit ratios, budget and bucket headroom, with a degraded state.</p>
+        <p><a href="ops-health.html">Open /ops/health</a></p>
+      </section>
+    </div>
+
+    <h2 style="margin-top: var(--gg-space-8);">Confirmation dialogs</h2>
+    <p class="subtitle">Shown statically for review. The live surface opens them from /config/allowlist.</p>
+
+    <div class="gg-grid">
+      <div class="gg-dialog" role="dialog" aria-modal="true" aria-labelledby="d-promote-title">
+        <h2 id="d-promote-title">Promote domain</h2>
+        <div class="gg-field">
+          <label for="d-domain">Domain</label>
+          <input id="d-domain" type="text" value="com.example.com">
+          <span class="gg-field__hint">Lowercase DNS name. This exact domain is promoted and audited.</span>
+        </div>
+        <div class="gg-field" style="margin-top: var(--gg-space-3);">
+          <label for="d-reason-1">Reason</label>
+          <input id="d-reason-1" type="text" value="quarterly vendor review">
+        </div>
+        <p style="margin-top: var(--gg-space-3);"><input id="d-confirm-1" type="checkbox" checked> <label for="d-confirm-1">I confirm this configuration change</label></p>
+        <div class="gg-dialog__actions">
+          <button class="gg-button" type="button">Cancel</button>
+          <button class="gg-button gg-button--primary" type="button">Promote</button>
+        </div>
+      </div>
+
+      <div class="gg-dialog" role="dialog" aria-modal="true" aria-labelledby="d-purge-title">
+        <h2 id="d-purge-title">Purge shared semantic cache</h2>
+        <p>This deletes every shared cached entry for every tenant. It cannot be undone.</p>
+        <div class="gg-field">
+          <label for="d-reason-2">Reason</label>
+          <input id="d-reason-2" type="text" value="suspected poisoned entry">
+        </div>
+        <div class="gg-field" style="margin-top: var(--gg-space-3);">
+          <label for="d-confirm-2">Type PURGE to confirm</label>
+          <input id="d-confirm-2" type="text" value="PURGE">
+        </div>
+        <div class="gg-dialog__actions">
+          <button class="gg-button" type="button">Cancel</button>
+          <button class="gg-button gg-button--danger" type="button">Purge now</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="gg-footer">static prototype · tokens generated from design-tokens.json · WCAG 2.2 AA target</p>
+  </main>
+</div>
+</body>
+</html>

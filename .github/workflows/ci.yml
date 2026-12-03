@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Lint
+        run: .venv/bin/ruff check .
+
+      - name: Unit tier
+        run: .venv/bin/python -m pytest tests/unit -q
+
+      - name: Contract tier
+        run: .venv/bin/python -m pytest tests/contract -q
+
+      - name: Integration tier
+        run: .venv/bin/python -m pytest tests/integration -q
+
+      - name: Stress tier
+        run: .venv/bin/python -m pytest tests/stress -q
+
+      - name: Security tier
+        run: .venv/bin/python -m pytest tests/security -q || test ! -d tests/security
+
+      - name: AI fixture tier
+        run: .venv/bin/python -m pytest tests/ai -q
+
+      - name: Coverage floor
+        run: .venv/bin/python -m pytest -q --cov=src --cov-fail-under=85 --cov-report=term-missing
+
+      - name: CDK synth
+        run: npx cdk synth --app '.venv/bin/python infra/app.py' --quiet

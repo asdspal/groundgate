@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroundGate — Health</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="layout">
+  <nav class="gg-nav" aria-label="Console">
+    <p class="gg-nav__brand">GroundGate</p>
+    <div class="gg-nav__group">
+      <h2>Audit</h2>
+      <ul>
+        <li><a href="audit-receipts.html">Receipts</a></li>
+        <li><a href="audit-refusals.html">Refusals</a></li>
+      </ul>
+    </div>
+    <div class="gg-nav__group">
+      <h2>Operations</h2>
+      <ul>
+        <li><a href="ops-health.html" aria-current="page">Health</a></li>
+      </ul>
+    </div>
+    <div class="gg-nav__group">
+      <h2>Configuration</h2>
+      <ul>
+        <li><a href="#">Policy</a></li>
+        <li><a href="#">Allowlist</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main">
+    <h1>Health</h1>
+    <p class="subtitle">Breaker state, cache tier hit ratios, budget headroom and bucket headroom. Every metric names its window; none is an exact figure.</p>
+
+    <div class="gg-banner gg-banner--warning" role="status">
+      <strong>Degraded: provider in-flight concurrency cap</strong>
+      The offered peak miss rate is at the broker's in-flight cap under the timeout-bound hold. New searches may be refused with THROTTLED. Recommended action: shorten the provider call timeout before raising the in-flight cap.
+    </div>
+
+    <div class="gg-grid">
+      <section class="gg-card gg-metric" aria-labelledby="m-status">
+        <h2 id="m-status">Grounding status</h2>
+        <p class="gg-metric__value">degraded</p>
+        <p>Availability 99.6 percent (window: this month to date)</p>
+        <span class="gg-badge gg-badge--warning"><span class="gg-badge__dot"></span>degraded</span>
+      </section>
+
+      <section class="gg-card gg-metric" aria-labelledby="m-breaker">
+        <h2 id="m-breaker">Provider breaker</h2>
+        <p class="gg-metric__value">closed</p>
+        <p>Opened at: never (window: rolling 5 minutes)</p>
+        <span class="gg-badge gg-badge--success"><span class="gg-badge__dot"></span>closed</span>
+      </section>
+
+      <section class="gg-card gg-metric" aria-labelledby="m-bucket">
+        <h2 id="m-bucket">Bucket headroom</h2>
+        <p class="gg-metric__value">3.9 of 10 rps</p>
+        <p>Region us-east-1 · refill 10 per second (window: instantaneous)</p>
+        <span class="gg-badge gg-badge--warning"><span class="gg-badge__dot"></span>below half</span>
+      </section>
+
+      <section class="gg-card gg-metric" aria-labelledby="m-cache">
+        <h2 id="m-cache">Cache hit ratio</h2>
+        <p class="gg-metric__value">0.70 overall</p>
+        <p>exact 0.41 · tenant semantic 0.20 · shared semantic 0.09 (window: last 5 minutes)</p>
+        <span class="gg-badge gg-badge--info"><span class="gg-badge__dot"></span>sampled</span>
+      </section>
+
+      <section class="gg-card gg-metric" aria-labelledby="m-budget">
+        <h2 id="m-budget">Budget headroom</h2>
+        <p class="gg-metric__value">62 percent</p>
+        <p>acme 620 of 1000 searches this hour · globex 880 of 1000 (window: current hour)</p>
+        <span class="gg-badge gg-badge--info"><span class="gg-badge__dot"></span>per tenant</span>
+      </section>
+
+      <section class="gg-card gg-metric" aria-labelledby="m-ready">
+        <h2 id="m-ready">Readiness</h2>
+        <p class="gg-metric__value">ready</p>
+        <p>6 of 6 dependencies ready: gateway, harness, guardrails, search, stores, kms</p>
+        <span class="gg-badge gg-badge--success"><span class="gg-badge__dot"></span>ready</span>
+      </section>
+    </div>
+
+    <div class="gg-card" style="margin-top: var(--gg-space-6);">
+      <h2>Dependency readiness</h2>
+      <table class="gg-table">
+        <caption>One check per request-path dependency (window: last 30 seconds).</caption>
+        <thead>
+          <tr><th scope="col">Dependency</th><th scope="col">Ready</th><th scope="col">Note</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>gateway</td><td>yes</td><td>policy bundle version 7 deployed</td></tr>
+          <tr><td>harness</td><td>yes</td><td>session start p95 within budget</td></tr>
+          <tr><td>guardrails</td><td>yes</td><td>egress, intent, inbound, output all reachable</td></tr>
+          <tr><td>search</td><td>yes</td><td>InvokeWebSearch reachable; in-flight at cap</td></tr>
+          <tr><td>stores</td><td>yes</td><td>DynamoDB and OpenSearch reachable</td></tr>
+          <tr><td>kms</td><td>yes</td><td>data and sign CMKs usable</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="gg-footer">metrics are sampled and carry their window; no metric is shown without one</p>
+  </main>
+</div>
+</body>
+</html>

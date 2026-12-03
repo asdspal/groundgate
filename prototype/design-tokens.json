@@ -1,0 +1,159 @@
+{
+  "$meta": {
+    "name": "GroundGate audit console tokens",
+    "version": "1.0.0",
+    "themes": ["light", "dark"],
+    "contrast": "every pair below is computed by verify.py check `contrast`; minima follow WCAG 2.2 (4.5 normal text, 3.0 large text and non-text UI)",
+    "accessibility_target": "WCAG 2.2 AA"
+  },
+  "color": {
+    "light": {
+      "surface": {
+        "base": "#ffffff",
+        "raised": "#f4f6f8",
+        "sunken": "#e7ecf1"
+      },
+      "text": {
+        "primary": "#10151c",
+        "secondary": "#3f4b57",
+        "muted": "#55616e",
+        "disabled": "#7c8794",
+        "onAccent": "#ffffff"
+      },
+      "border": {
+        "default": "#8a949f",
+        "strong": "#6f7b88"
+      },
+      "accent": {
+        "default": "#1a4fd6",
+        "hover": "#123a9e",
+        "subtle": "#e5ebfb"
+      },
+      "semantic": {
+        "success": "#16603a",
+        "warning": "#7a4a00",
+        "error": "#a3231c",
+        "info": "#0b5178"
+      }
+    },
+    "dark": {
+      "surface": {
+        "base": "#12171d",
+        "raised": "#1c242d",
+        "sunken": "#0c1015"
+      },
+      "text": {
+        "primary": "#eef2f6",
+        "secondary": "#c2ccd7",
+        "muted": "#a8b3bf",
+        "disabled": "#78838f",
+        "onAccent": "#0c1015"
+      },
+      "border": {
+        "default": "#5b6876",
+        "strong": "#8b97a4"
+      },
+      "accent": {
+        "default": "#8fb0ff",
+        "hover": "#b3c9ff",
+        "subtle": "#1e2a3f"
+      },
+      "semantic": {
+        "success": "#7fd8a6",
+        "warning": "#e6b877",
+        "error": "#ff9a90",
+        "info": "#8fcbf2"
+      }
+    }
+  },
+  "space": {
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "6": "24px",
+    "8": "32px",
+    "12": "48px"
+  },
+  "radius": {
+    "sm": "4px",
+    "md": "8px",
+    "lg": "12px",
+    "pill": "999px"
+  },
+  "type": {
+    "family": {
+      "sans": "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+      "mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    "size": {
+      "display": "28px",
+      "heading": "20px",
+      "subheading": "16px",
+      "body": "14px",
+      "label": "13px",
+      "caption": "12px",
+      "code": "13px"
+    },
+    "lineHeight": {
+      "display": "34px",
+      "heading": "26px",
+      "subheading": "22px",
+      "body": "21px",
+      "label": "18px",
+      "caption": "16px"
+    },
+    "weight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600
+    }
+  },
+  "motion": {
+    "duration": {
+      "instant": "0ms",
+      "fast": "120ms",
+      "base": "200ms"
+    },
+    "easing": {
+      "standard": "cubic-bezier(0.2, 0, 0, 1)",
+      "exit": "cubic-bezier(0.4, 0, 1, 1)"
+    }
+  },
+  "breakpoint": {
+    "sm": "640px",
+    "md": "900px",
+    "lg": "1200px"
+  },
+  "layout": {
+    "maxWidth": "1120px",
+    "gutter": "24px",
+    "targetMin": "24px"
+  },
+  "$pairs": [
+    {"fg": "color.light.text.primary", "bg": "color.light.surface.base", "min": 4.5, "usage": "light body text"},
+    {"fg": "color.light.text.secondary", "bg": "color.light.surface.base", "min": 4.5, "usage": "light secondary text"},
+    {"fg": "color.light.text.muted", "bg": "color.light.surface.base", "min": 4.5, "usage": "light muted text"},
+    {"fg": "color.light.text.muted", "bg": "color.light.surface.raised", "min": 4.5, "usage": "light muted text on raised surface"},
+    {"fg": "color.light.text.disabled", "bg": "color.light.surface.base", "min": 3.0, "usage": "light disabled text"},
+    {"fg": "color.light.text.onAccent", "bg": "color.light.accent.default", "min": 4.5, "usage": "light text on the accent button"},
+    {"fg": "color.light.accent.default", "bg": "color.light.surface.base", "min": 3.0, "usage": "light focus ring and link"},
+    {"fg": "color.light.border.default", "bg": "color.light.surface.base", "min": 3.0, "usage": "light input and card border (non-text UI)"},
+    {"fg": "color.light.semantic.success", "bg": "color.light.surface.base", "min": 4.5, "usage": "light success status"},
+    {"fg": "color.light.semantic.warning", "bg": "color.light.surface.base", "min": 4.5, "usage": "light warning status"},
+    {"fg": "color.light.semantic.error", "bg": "color.light.surface.base", "min": 4.5, "usage": "light error status"},
+    {"fg": "color.light.semantic.info", "bg": "color.light.surface.base", "min": 4.5, "usage": "light info status"},
+    {"fg": "color.dark.text.primary", "bg": "color.dark.surface.base", "min": 4.5, "usage": "dark body text"},
+    {"fg": "color.dark.text.secondary", "bg": "color.dark.surface.base", "min": 4.5, "usage": "dark secondary text"},
+    {"fg": "color.dark.text.muted", "bg": "color.dark.surface.base", "min": 4.5, "usage": "dark muted text"},
+    {"fg": "color.dark.text.muted", "bg": "color.dark.surface.raised", "min": 4.5, "usage": "dark muted text on raised surface"},
+    {"fg": "color.dark.text.disabled", "bg": "color.dark.surface.base", "min": 3.0, "usage": "dark disabled text"},
+    {"fg": "color.dark.text.onAccent", "bg": "color.dark.accent.default", "min": 4.5, "usage": "dark text on the accent button"},
+    {"fg": "color.dark.accent.default", "bg": "color.dark.surface.base", "min": 3.0, "usage": "dark focus ring and link"},
+    {"fg": "color.dark.border.default", "bg": "color.dark.surface.base", "min": 3.0, "usage": "dark input and card border (non-text UI)"},
+    {"fg": "color.dark.semantic.success", "bg": "color.dark.surface.base", "min": 4.5, "usage": "dark success status"},
+    {"fg": "color.dark.semantic.warning", "bg": "color.dark.surface.base", "min": 4.5, "usage": "dark warning status"},
+    {"fg": "color.dark.semantic.error", "bg": "color.dark.surface.base", "min": 4.5, "usage": "dark error status"},
+    {"fg": "color.dark.semantic.info", "bg": "color.dark.surface.base", "min": 4.5, "usage": "dark info status"}
+  ]
+}

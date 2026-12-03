@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://groundgate.dev/schemas/answer.schema.json",
+  "title": "GroundingAnswer",
+  "description": "Fixed, server-owned evidence-only answer envelope (OD-32). Required fields per srd.md section 5.3.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "answer",
+    "claims",
+    "sources",
+    "receipt_id",
+    "corroboration_status",
+    "volatility_class",
+    "cache_tier",
+    "usable_count",
+    "correlation_id"
+  ],
+  "properties": {
+    "answer": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Evidence-bound answer text. The only prose field (R-017)."
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "sources"],
+        "properties": {
+          "text": {"type": "string", "minLength": 1},
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "format": "uri"}
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "title", "domain", "trust_tier", "published_at"],
+        "properties": {
+          "url": {"type": "string", "format": "uri"},
+          "title": {"type": "string"},
+          "domain": {"type": "string"},
+          "trust_tier": {"type": "string", "enum": ["high", "medium", "low"]},
+          "published_at": {"type": ["string", "null"], "format": "date-time"}
+        }
+      }
+    },
+    "receipt_id": {"type": "string", "minLength": 1},
+    "corroboration_status": {
+      "type": "string",
+      "enum": ["UNVERIFIED_NO_CORROBORATION", "CORROBORATED", "CONFLICTING_SOURCES"]
+    },
+    "volatility_class": {
+      "type": "string",
+      "enum": ["REALTIME", "HIGH", "MEDIUM", "LOW"]
+    },
+    "cache_tier": {
+      "type": "string",
+      "enum": ["miss", "tenant_exact", "tenant_semantic", "shared_semantic"]
+    },
+    "usable_count": {"type": "integer", "minimum": 0},
+    "correlation_id": {"type": "string", "minLength": 1}
+  }
+}

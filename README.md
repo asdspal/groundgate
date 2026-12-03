@@ -4,6 +4,11 @@ GroundGate is a governed web-search grounding broker built on Amazon Bedrock Age
 
 The core output contract is evidence-only: every claim must be supported by citations drawn from the retrieved evidence set, and every answer or refusal receives a signed receipt.
 
+## Demo videos
+
+- [Live deployed demo](https://youtu.be/ECbgFiuGkxE) — real web search, citations, signed receipts, cache behavior, and a live refusal.
+- [Motion pitch and roadmap](https://youtu.be/qVVsdat8_jc) — problem, enforcement path, proof, prototype boundaries, and Marketplace roadmap.
+
 ## What it demonstrates
 
 - Real AWS web search through the AWS-managed `web-search.v1` tool.
